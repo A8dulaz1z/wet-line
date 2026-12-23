@@ -80,7 +80,9 @@ function hear(p){                                                         // a c
   if(p.me||!run)return;const s=p.s.s;if(!Array.isArray(s)||s[0]!==run.id)return;const o=seen.get(p.id);if(o&&o.raw===s)return;
   const [,t,cum,off,v,dh,ty,pit,k,fin,stops,log]=s,N=A.N();
   if(!num(t,0,1e5)||!num(cum,-N,N*30)||!num(off,-60,60)||!num(v,-30,150)||!num(dh,-7,7)||!num(fin,0,1e5)||o&&t<=o.t&&!(fin&&!o.fin))return;
-  seen.set(p.id,{raw:s,at:performance.now(),t,cum,off,v,dh,ty:int(ty,0,4,0),pit:int(pit,-1,2,-1),k:int(k,0,30,0),fin,stops:int(stops,0,30,0),log:String(log??'').replace(/[^0-4]/g,'').slice(0,8).split('').map(Number)})}
+  const h=o?t-o.t:0,near=h>.02&&h<1.5,sp=(v+(o?.v||0))/2,DS=A.DS();                                             // a: how hard it speeds up; k1: metres along the track for each metre driven (less on the outside of a corner)
+  const a=near?clamp((v-o.v)/h,-45,20)*.6+o.a*.4:0,k1=near&&sp>8?clamp((cum-o.cum)*DS/h/sp,.7,1.3)*.3+o.k1*.7:o?o.k1:1;
+  seen.set(p.id,{raw:s,at:performance.now(),a,k1,t,cum,off,v,dh,ty:int(ty,0,4,0),pit:int(pit,-1,2,-1),k:int(k,0,30,0),fin,stops:int(stops,0,30,0),log:String(log??'').replace(/[^0-4]/g,'').slice(0,8).split('').map(Number)})}
 
 /* ---------- The race ---------- */
 function start(){                                                         // host only
@@ -103,11 +105,18 @@ const rulesNow={
   hold(){const l=roster();if(l.some(p=>(p.me?my:p.s).go===run.id))return false;return performance.now()-run.at<22000},
   green(){run.t0=performance.now()},
   clock:()=>(performance.now()-run.t0)/1000,
-  // the others' cars: carry each one forward from its last report to the same moment on the race clock, and close the gap smoothly
-  drive(dt){const N=A.N(),DS=A.DS(),now=performance.now();
+  // The others' cars. Each report is a little old, and reports can bunch up or pause on the way. So every car is carried on from its last report
+  // to this moment on the race clock, and the drawn car then changes speed to meet that point. It never freezes or jumps for a short silence.
+  drive(dt){const N=A.N(),DS=A.DS(),ease=k=>1-Math.exp(-k*dt);
     for(const c of race.cars){const r=seen.get(c.id);if(c.gone){c.off=99;c.v=0;c.pit=null;c.mesh.visible=false;continue}c.mesh.visible=true;if(!r)continue;
-      const quiet=now-r.at>900,age=quiet?.3:clamp(race.t-r.t,0,.5),cum=r.cum+(r.pit===1?0:r.v*age/DS),off=r.off+(r.pit<0?clamp(Math.sin(r.dh)*r.v*age,-2,2):0),e=cum-c.cum;
-      c.v=quiet?0:Math.max(0,r.v);c.dh=r.dh;if(Math.abs(e)*DS>40||c.off>60){c.cum=cum;c.off=off}else{c.cum+=c.v*dt/DS;c.cum+=(cum-c.cum)*(1-Math.exp(-7*dt));c.off+=(off-c.off)*(1-Math.exp(-9*dt))}
+      const age=clamp(race.t-r.t,-1.5,4);let go=0,v=Math.max(0,r.v);
+      if(r.pit===1)v=0;else if(age<=0)go=v*r.k1*age;
+      else for(let t=0;t<age;){const h=Math.min(.05,age-t);t+=h;                                               // speeding up or slowing as last seen, no faster than the track allows; a long silence rolls to a stop
+        v=clamp(v+(t<.4?r.a:0)*h,0,Math.max(12,r.pit<0?A.limit(r.cum+go/DS)*1.03:v));if(t>1.5)v*=Math.exp(-1.5*h);go+=v*r.k1*h}
+      const cum=r.cum+go/DS,e=(cum-c.cum)*DS,off=r.off+(r.pit<0?clamp(Math.sin(r.dh)*r.v*clamp(age,0,.25),-1.5,1.5):0);
+      if(c.fresh!==run.id||Math.abs(e)>150||c.off>60){c.fresh=run.id;c.cum=cum;c.off=off;c.v=v;c.dh=r.dh}
+      else{const w=v+clamp(e*2.5,-.6*v-(v<3&&e<-2?6:1),.5*v+12),u=c.v+clamp(w-c.v,-70*dt,45*dt);c.v=v<3&&e<-2?u:Math.max(0,u);c.cum+=c.v*dt/DS;
+        c.off+=(off-c.off)*ease(6);const d=r.dh-c.dh;c.dh+=Math.atan2(Math.sin(d),Math.cos(d))*ease(9)}
       c.pit=r.pit<0?null:{st:r.pit,line:r.k*N};c.stops=r.stops;if(r.log.length)c.log=r.log;if(r.fin)c.fin=r.fin;if(c.ty!==r.ty){c.ty=r.ty;A.reband(c)}}},
   status:c=>c.gone?'Out':'Racing',
   back(){if(run){run=null;put({st:'room',s:null})}tab='room';setTimeout(sync,0)},
@@ -139,7 +148,11 @@ function show(){
   $('fList').replaceChildren(...l.map(p=>{const li=document.createElement('li'),i=document.createElement('i'),b=document.createElement('b'),s=document.createElement('span');i.style.background=PAINT[p.col][0];b.textContent=p.nick+(p.me?' (you)':'');s.textContent=p.s.st==='race'?'Racing':p===h?'Host':'Ready';li.append(i,b,s);if(p.me)li.className='me';return li}));
   $('fGo').disabled=!lead||l.length<2||loading;$('fGo').textContent=loading?'Loading':lead?'Start race':'Waiting';
   $('fSum').textContent=!lead?`${h?.nick||'The host'} starts the race`:l.length<2?'Waiting for a friend to join':busy.length?busy.map(p=>p.nick).join(', ')+' still racing. Starting now ends that race.':l.length+' players here';
-  $('fWho').textContent=lead?'You are the host, so you choose the race.':`${h?.nick||'The host'} chooses the race.`;
+  $('fWho').textContent=(lead?'You are the host, so you choose the race for everyone.':`${h?.nick||'The host'} chooses the race for everyone.`)+' Braking help, tyres and aero are your own, in My setup.';
+  $('fRaceT').textContent=[TRACKS[c.tk].name,c.laps+' laps',WEATHER[c.wx].toLowerCase(),CARS[c.car].name,c.md?'Arcade':'Sim','tyre wear '+(c.pw?'on':'off')].join(', ')+'.';$('fSet').textContent=lead?'Change race setup':'See race setup';
+  $('fMdT').textContent=c.md?'The car brakes and helps everyone through the turns.':'Real grip. Each player chooses braking help and traction control.';
+  $('fAid').hidden=!c.md;$('fAid').textContent='Arcade always helps you brake and steer. '+(lead?'To choose braking help and traction control, switch Handling to Sim in Race setup.':'Braking help and traction control can be changed when the host picks Sim.');
+  const wing=!!CARS[c.car].kl;$('fAero').disabled=!wing;$('fAero').value=S.aero;$('fAeroV').textContent=!wing?'No wings':(S.aero>0?'+':S.aero<0?'\u2212':'')+Math.abs(S.aero);
   for(const e of document.querySelectorAll('.fseg'))for(const b of e.querySelectorAll('button')){b.setAttribute('aria-pressed',+b.dataset.v===c[e.dataset.k]);b.disabled=!lead}
   const me=l.find(p=>p.me);for(const b of $('fCols').children)b.setAttribute('aria-pressed',+b.dataset.v===(me?me.col:my.pick));
   $('fColT').textContent=me&&me.col!==my.pick?PAINTS[my.pick]+' is taken, so you have '+PAINTS[me.col]+'.':'';
@@ -148,6 +161,7 @@ for(const e of document.querySelectorAll('.fseg'))e.onclick=v=>{const b=v.target
 $('fCols').onclick=e=>{const b=e.target.closest('button');if(!b)return;A.save('wl-fcol',+b.dataset.v);put({pick:+b.dataset.v});changed();show()};
 const TABS=['room','race','you'];
 TABS.forEach((t,i)=>{const b=$('ft-'+t),go=n=>{tab=n;show();A.size();if(n==='race')$('fCards').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})};b.onclick=()=>go(t);b.onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){const n=TABS[(i+d+3)%3];go(n);$('ft-'+n).focus()}}});
+$('fSet').onclick=()=>$('ft-race').click();$('fMy').onclick=()=>$('ft-you').click();$('fAero').oninput=e=>{S.aero=+e.target.value;A.refresh()};
 $('fMake').onclick=()=>{const a=new Uint32Array(5);crypto.getRandomValues(a);enter([...a].map(v=>LETTERS[v%LETTERS.length]).join(''),true)};
 $('fOut').onsubmit=e=>{e.preventDefault();const c=codeOf($('fIn').value);if(c.length<5){note='A room code has 5 letters or digits.';show();$('fIn').focus();return}enter(c,false)};
 $('fIn').oninput=e=>{const v=e.target.value;if(/#room-/i.test(v)||v.length<=5)e.target.value=codeOf(v)};
@@ -159,7 +173,7 @@ function sheets(){$('sheet').hidden=open;$('fsheet').hidden=!open;$('mQuick').se
 const noteText=$('pNote').textContent,q0=$('mQuick').onclick,c0=$('mCareer').onclick;let turning=false;
 async function enterMode(){if(open||turning||A.mode()!=='menu')return;turning=true;try{if(A.career()){await q0();if(A.career())return}
   open=true;quick={...S};want=rules(S);have={tk:S.tk,car:S.car,wx:S.wx,laps:S.laps,pw:S.pw,md:S.md,col:S.col,num:S.num};note='';net().warm?.();A.setNet(rulesNow);$('fName').value=$('fName').value||A.load('wl-nick','');sheets();show();A.size()}finally{turning=false}}
-async function close(){if(!open||turning)return;turning=true;try{await syncing;leave();open=false;const cam=S.cam,ln=S.ln,was={...S};Object.assign(S,quick,{cam,ln});A.setNet(null);sheets();
+async function close(){if(!open||turning)return;turning=true;try{await syncing;leave();open=false;const {cam,ln,tc,bh}=S,was={...S};Object.assign(S,quick,{cam,ln,tc,bh});A.setNet(null);sheets();
   await A.model(S.car);if(was.tk!==S.tk)await A.track(S.tk);else if(was.wx!==S.wx)A.weather();if(was.car!==S.car||was.col!==S.col||was.num!==S.num)A.garage();A.refresh();A.size()}finally{turning=false}}
 $('mFriends').onclick=enterMode;$('mQuick').onclick=async()=>{if(open)await close();else await q0()};$('mCareer').onclick=async()=>{if(open)await close();if(!open)await c0()};
 

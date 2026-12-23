@@ -95,7 +95,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--tile)}input
 .jn{display:flex;gap:8px}.jn input{flex:1}#fNote{grid-column:1/-1;min-height:1.4em}
 #f-room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px 40px;align-items:start}#fCode{display:block;font-size:76px;letter-spacing:.06em;margin:2px 0 10px}#fLink{font-size:15px;color:var(--soft);overflow-wrap:anywhere;margin-top:8px;user-select:all;-webkit-user-select:all}.acts2{display:flex;gap:8px;flex-wrap:wrap}
 #fList li{display:flex;align-items:center;gap:11px;padding:9px 10px;border-bottom:1px solid var(--rule)}#fList i{width:6px;height:20px;flex:none}#fList b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fList span{font-size:15px;color:var(--soft)}#fList .me{background:var(--wash)}
-#f-race{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px 26px;align-items:start}#fWho,#fCards{grid-column:1/-1}
+#fRace{margin-top:14px}#fRaceT{margin:2px 0 8px}#f-race{grid-auto-rows:max-content;display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px 26px;align-items:start}#fWho,#fCards{grid-column:1/-1}
 #fCards{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:none}#fCards button{flex:0 0 128px;background:var(--wash);padding:8px 10px;text-align:left}#fCards svg{width:100%;height:auto;display:block}#fCards path{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linejoin:round}#fCards circle{fill:var(--hot)}#fCards [aria-pressed=true]{background:var(--tile);color:#fff}#fCards [aria-pressed=true] path{stroke:#fff}
 .fseg button:disabled{cursor:default}.fseg button:disabled:not([aria-pressed=true]){opacity:.5}#fCars{flex-wrap:wrap}#fCars button{flex:1 1 45%;font-size:15px}
 #f-you{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px 26px;align-items:start}#fCols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#fCols button{height:44px;padding:4px;border:3px solid transparent}#fCols i{display:block;height:100%;box-shadow:inset 0 0 0 1px #0002}#fCols [aria-pressed=true]{border-color:var(--ink)}
@@ -129,20 +129,24 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--tile)}input
     </div>
   </section>
   <section id="fsheet" class="sheet" aria-label="Race with friends" hidden>
-    <div class="bar"><h2 id="fTitle">Race with friends</h2><div role="tablist" id="ftabs" style="display:none"><button role="tab" id="ft-room" aria-controls="f-room">Room</button><button role="tab" id="ft-race" aria-controls="f-race">Race</button><button role="tab" id="ft-you" aria-controls="f-you">You</button></div><p id="fSum" role="status"></p><button id="fGo" class="go" hidden>Start race</button></div>
+    <div class="bar"><h2 id="fTitle">Race with friends</h2><div role="tablist" id="ftabs" style="display:none"><button role="tab" id="ft-room" aria-controls="f-room">Room</button><button role="tab" id="ft-race" aria-controls="f-race">Race setup</button><button role="tab" id="ft-you" aria-controls="f-you">My setup</button></div><p id="fSum" role="status"></p><button id="fGo" class="go" hidden>Start race</button></div>
     <form class="pane" id="fOut" autocomplete="off"><div><label for="fName">Your name</label><input type="text" id="fName" maxlength="12" placeholder="Your name" autocomplete="off"></div>
       <div><button type="button" id="fMake" class="wide ink">Create a room</button></div>
       <div><label for="fIn">Room code or link</label><div class="jn"><input type="text" id="fIn" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="fJoin" class="wide">Join</button></div></div><p id="fNote" class="note" role="status"></p></form>
-    <div class="pane" id="f-room" role="tabpanel" hidden><div><span>Room code</span><b id="fCode" class="num"></b><div class="acts2"><button id="fCopy" class="wide ink">Copy invite link</button><button id="fLeave" class="wide">Leave room</button></div><p id="fLink"></p></div><div><ul id="fList" aria-label="Players"></ul><p id="fNote2" class="note"></p></div></div>
+    <div class="pane" id="f-room" role="tabpanel" hidden><div><span>Room code</span><b id="fCode" class="num"></b><div class="acts2"><button id="fCopy" class="wide ink">Copy invite link</button><button id="fLeave" class="wide">Leave room</button></div><p id="fLink"></p></div><div><ul id="fList" aria-label="Players"></ul><p id="fNote2" class="note"></p><div id="fRace"><span>Race setup</span><p id="fRaceT"></p><div class="acts2"><button id="fSet" class="wide ink">Change race setup</button><button id="fMy" class="wide">My setup</button></div></div></div></div>
     <div class="pane" id="f-race" role="tabpanel" hidden><p id="fWho"></p><div class="fseg" id="fCards" data-k="tk"></div>
       <fieldset><legend>Car</legend><div class="fseg opt" id="fCars" data-k="car"></div></fieldset>
       <fieldset><legend>Laps</legend><div class="fseg opt" data-k="laps"><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></fieldset>
       <fieldset><legend>Weather</legend><div class="fseg opt" data-k="wx"><button data-v="0">Dry</button><button data-v="1">Light rain</button><button data-v="2">Heavy rain</button></div></fieldset>
-      <fieldset><legend>Handling</legend><div class="fseg opt" data-k="md"><button data-v="1">Arcade</button><button data-v="0">Sim</button></div></fieldset>
+      <fieldset><legend>Handling</legend><div class="fseg opt" data-k="md"><button data-v="1">Arcade</button><button data-v="0">Sim</button></div><p id="fMdT" class="note"></p></fieldset>
       <fieldset><legend>Tyre wear and pit stops</legend><div class="fseg opt" data-k="pw"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset></div>
     <div class="pane" id="f-you" role="tabpanel" hidden>
       <fieldset><legend>Colour</legend><div id="fCols"></div><p id="fColT" class="note"></p></fieldset>
       <fieldset><legend>Starting tyres</legend><div class="seg opt five" data-k="ty" id="fTy"><button data-v="3"><i class="s"></i>Soft</button><button data-v="0"><i class="m"></i><span id="fTyM">Medium</span></button><button data-v="4"><i class="h"></i>Hard</button><button data-v="1"><i class="i"></i>Inters</button><button data-v="2"><i class="w"></i>Wets</button></div></fieldset>
+      <fieldset class="sim"><legend>Braking help</legend><div class="seg opt" data-k="bh"><button data-v="1">On</button><button data-v="0">Off</button></div></fieldset>
+      <fieldset class="sim"><legend>Traction control</legend><div class="seg opt" data-k="tc"><button data-v="0">Off</button><button data-v="1">Low</button><button data-v="2">High</button></div></fieldset>
+      <p id="fAid" class="note"></p>
+      <div><label class="lab" for="fAero"><span>Aero</span><span id="fAeroV" class="num" style="font-size:24px"></span></label><input type="range" id="fAero" min="-10" max="10" step="1"><div class="ends"><span>Faster straights</span><span>Faster corners</span></div></div>
       <fieldset><legend>Camera</legend><div class="seg opt" data-k="cam"><button data-v="0">Chase</button><button data-v="1">High</button><button data-v="2">Roof</button><button data-v="3">Driver</button></div></fieldset>
       <fieldset><legend>Racing line</legend><div class="seg opt" data-k="ln"><button data-v="1">Show</button><button data-v="0">Hide</button></div></fieldset></div>
   </section>
@@ -223,6 +227,6 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--tile)}input
 <script src="career.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" integrity="sha512-XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ==" crossorigin="anonymous"></script>
 <script src="net.js?v=2"></script>
-<script src="online.js?v=2"></script>
-<script src="game.js"></script>
+<script src="online.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body></html>
