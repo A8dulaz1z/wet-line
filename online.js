@@ -55,13 +55,13 @@ async function enter(c,made){
   if(con||joining)return;const nick=clean($('fName').value);if(!nick){note='Type your name first.';show();$('fName').focus();return}
   A.save('wl-nick',nick);code=c;note='';const t=++joining;show();
   let q=null;try{q=await net().open(c,{peers:l=>{if(t===joining||con===q){peers=l;changed()}},lost(){if(con===q&&q)leave('The connection to the room was lost. You can join again.')}})}
-  catch(e){joining=0;note=e.message==='blocked'?'Room '+c+' is there, but this network blocks the connection. Try another network, such as a phone hotspot.':e.message==='unavailable'?'Claude did not let you into rooms on this page. Sign in to Claude with the email address the owner invited, then reload. You can still race alone.':'The room took too long to answer. Press the button again.';show();return}
+  catch(e){joining=0;note=e.message==='blocked'?'Room '+c+' is there, but this network blocks the connection. Try another network, such as a phone hotspot.':e.message==='unavailable'?'Claude did not let you into rooms on this page. Sign in to Claude with the email address the owner invited, then reload. You can still race alone.':'The room service did not answer. Check your internet connection, then press the button again.';show();return}
   await new Promise(q=>setTimeout(q,1300));                                // hear from the others before taking a place in the list
   if(!open||t!==joining){q.leave();joining=0;return}
   const there=peers.filter(p=>!p.me&&p.state.seq);
   if(there.length>=MAX){q.leave();joining=0;peers=[];note='Room '+c+' is full. It holds '+MAX+' players.';show();return}
   con=q;joining=0;my={v:V,nick,pick:int(A.load('wl-fcol',S.col),0,11,0),seq:Math.max(0,...there.map(p=>int(p.state.seq,1,1e9,0)))+1,st:'room',cfg:want};lastRace='';
-  if(!made&&!there.length)note='Nobody else is in room '+c+' yet. Check the code if you expected friends here.';
+  if(!made&&!there.length)note='Nobody else is in room '+c+' right now. Stay here: friends appear when they open the game again. If nobody comes, check the code.';
   con.set(my);try{location.hash='room-'+c.toLowerCase()}catch{}
   tab='room';changed();sync()}
 function leave(why=''){
