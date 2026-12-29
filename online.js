@@ -55,7 +55,7 @@ async function enter(c,made){
   if(con||joining)return;const nick=clean($('fName').value);if(!nick){note='Type your name first.';show();$('fName').focus();return}
   A.save('wl-nick',nick);code=c;note='';const t=++joining;show();
   let q=null;try{q=await net().open(c,{peers:l=>{if(t===joining||con===q){peers=l;changed()}},lost(){if(con===q&&q)leave('The connection to the room was lost. You can join again.')}})}
-  catch(e){joining=0;note=e.message==='full'?'Room '+c+' is full. It holds '+MAX+' players.':e.message==='blocked'?'Room '+c+' is there, but this network blocks the connection. Try another network, such as a phone hotspot.':e.message==='unavailable'?'Claude did not let you into rooms on this page. Sign in to Claude with the email address the owner invited, then reload. You can still race alone.':'The room service did not answer. Check your internet connection, then press the button again.';show();return}
+  catch(e){joining=0;note=e.message==='full'?'Room '+c+' is full. It holds '+MAX+' players.':e.message==='blocked'?'Room '+c+' is there, but this network blocks the connection. Try another network, such as a phone hotspot.':e.message==='unavailable'?'Claude did not let you into rooms on this page. Sign in to Claude with the email address the owner invited, then reload. You can still race alone.':'Friend rooms are not answering right now. Check your internet connection, or try again later. You can still race alone.';show();return}
   await new Promise(q=>setTimeout(q,1300));                                // hear from the others before taking a place in the list
   if(!open||t!==joining){q.leave();joining=0;return}
   const there=peers.filter(p=>!p.me&&p.state.seq);

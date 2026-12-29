@@ -4,7 +4,7 @@ self.WET_ROOMS={server:'wss://wet-line-rooms.wetline.workers.dev',group:'gh',lin
 self.WetNet={get link(){return self.WET_ROOMS.link},async open(code,on){
   const R=self.WET_ROOMS,hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join(''),me=hex(8),key=hex(16);
   const url=`${R.server}/room/${R.group}/${code.toLowerCase()}?id=${me}&key=${key}`,now=()=>Date.now(),P=new Map();
-  let ws=null,up=false,over=false,mine={},due={},timer=0,last=0,heard=0,wait=500,downAt=now(),first=null;
+  let ws=null,tries=0,up=false,over=false,mine={},due={},timer=0,last=0,heard=0,wait=500,downAt=now(),first=null;
   const tell=()=>{if(!over)on.peers([{id:me,me:true,state:mine},...[...P].map(([id,state])=>({id,me:false,state}))])};
   const send=()=>{timer=0;if(!up||!Object.keys(due).length)return;ws.send(JSON.stringify(due));due={};last=now()};
   const soon=()=>{if(up&&!timer)timer=setTimeout(send,Math.max(20,95-(now()-last)))};      // ten times a second at most
@@ -17,7 +17,7 @@ self.WetNet={get link(){return self.WET_ROOMS.link},async open(code,on){
       else if(m.x){if(P.delete(m.x))tell()}
       else if(typeof m.i==='string'&&m.i!==me&&m.p&&typeof m.p==='object'){P.set(m.i,{...P.get(m.i),...m.p});tell()}};
     w.onclose=e=>{if(ws!==w)return;ws=null;up=false;if(over)return;if(e.code===4001){fail('full');return}if(e.code===4003||e.code===4008){fail('slow');return}
-      downAt=downAt||now();if(now()-downAt>20000){fail('slow');return}setTimeout(()=>{if(!ws)dial()},wait);wait=Math.min(wait*2,4000)}}
+      downAt=downAt||now();if(now()-downAt>20000||first&&++tries>3){fail('slow');return}setTimeout(()=>{if(!ws)dial()},wait);wait=Math.min(wait*2,4000)}}
   // a line that went quiet is dead: drop it and dial again. Keeps time in a worker, because browsers slow the timers of a hidden tab
   let pinged=0;const renew=()=>{const w=ws;ws=null;up=false;downAt=downAt||now();try{w?.close()}catch{}dial()};
   const beat=()=>{if(over||!ws)return;const t=now();if(t-heard>(up?25000:8000)){if(downAt&&t-downAt>20000)fail('slow');else renew();return}if(up&&t-pinged>10000){pinged=t;try{ws.send('ping')}catch{}}};
