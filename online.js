@@ -55,7 +55,7 @@ async function enter(c,made){
   if(con||joining)return;const nick=clean($('fName').value);if(!nick){note='Type your name first.';show();$('fName').focus();return}
   A.save('wl-nick',nick);code=c;note='';const t=++joining;show();
   let q=null;try{q=await net().open(c,{peers:l=>{if(t===joining||con===q){peers=l;changed()}},lost(){if(con===q&&q)leave('The connection to the room was lost. You can join again.')}})}
-  catch(e){joining=0;note=e.message==='blocked'?'Room '+c+' is there, but this network blocks the connection. Try another network, such as a phone hotspot.':e.message==='unavailable'?'Claude did not let you into rooms on this page. Sign in to Claude with the email address the owner invited, then reload. You can still race alone.':'The room service did not answer. Check your internet connection, then press the button again.';show();return}
+  catch(e){joining=0;note=e.message==='full'?'Room '+c+' is full. It holds '+MAX+' players.':e.message==='blocked'?'Room '+c+' is there, but this network blocks the connection. Try another network, such as a phone hotspot.':e.message==='unavailable'?'Claude did not let you into rooms on this page. Sign in to Claude with the email address the owner invited, then reload. You can still race alone.':'The room service did not answer. Check your internet connection, then press the button again.';show();return}
   await new Promise(q=>setTimeout(q,1300));                                // hear from the others before taking a place in the list
   if(!open||t!==joining){q.leave();joining=0;return}
   const there=peers.filter(p=>!p.me&&p.state.seq);
@@ -136,7 +136,7 @@ setInterval(report,50);
 $('fCards').innerHTML=TRACKS.map((k,i)=>`<button type="button" data-v="${i}">${A.outline(k)}<b>${k.name}</b></button>`).join('');
 $('fCars').innerHTML=CARS.map((c,i)=>`<button type="button" data-v="${i}">${c.name}, ${c.era}</button>`).join('');
 $('fCols').innerHTML=PAINTS.map((n,i)=>`<button type="button" data-v="${i}" aria-label="${n}" title="${n}"><i style="background:linear-gradient(115deg,${PAINT[i][0]} 62%,${PAINT[i][1]} 62%)"></i></button>`).join('');
-const link=()=>net().link+'#room-'+code.toLowerCase();
+const link=()=>net().link?net().link+'#room-'+code.toLowerCase():'';                                          // a copy without its own address shares the code only
 function show(){
   if(!open)return;const inside=!!con,l=roster(),h=host(l),lead=!!h?.me,c=lead?want:rules(h?.s.cfg),others=l.filter(p=>!p.me),busy=others.filter(p=>p.s.st==='race');
   $('fOut').hidden=inside;$('ftabs').style.display=inside?'flex':'none';$('fTitle').hidden=inside;$('fGo').hidden=!inside;$('fSum').hidden=!inside;
@@ -144,7 +144,7 @@ function show(){
   $('fMake').disabled=$('fJoin').disabled=!!joining;$('fMake').textContent=joining?'Connecting':'Create a room';$('fNote').textContent=$('fNote2').textContent=note;
   if(!inside){$('hName').textContent='Friends';$('best').textContent='Up to '+MAX+' players in one room';return}
   $('hName').textContent=loading?'Loading':TRACKS[c.tk].name;$('best').textContent=`${c.laps} laps, ${WEATHER[c.wx].toLowerCase()}, ${CARS[c.car].name}`;
-  $('fCode').textContent=code;$('fLink').textContent=link();
+  $('fCode').textContent=code;$('fLink').textContent=link();if(!$('fCopy').dataset.said)$('fCopy').textContent=link()?'Copy invite link':'Copy room code';
   $('fList').replaceChildren(...l.map(p=>{const li=document.createElement('li'),i=document.createElement('i'),b=document.createElement('b'),s=document.createElement('span');i.style.background=PAINT[p.col][0];b.textContent=p.nick+(p.me?' (you)':'');s.textContent=p.s.st==='race'?'Racing':p===h?'Host':'Ready';li.append(i,b,s);if(p.me)li.className='me';return li}));
   $('fGo').disabled=!lead||l.length<2||loading;$('fGo').textContent=loading?'Loading':lead?'Start race':'Waiting';
   $('fSum').textContent=!lead?`${h?.nick||'The host'} starts the race`:l.length<2?'Waiting for a friend to join':busy.length?busy.map(p=>p.nick).join(', ')+' still racing. Starting now ends that race.':l.length+' players here';
@@ -166,7 +166,7 @@ $('fMake').onclick=()=>{const a=new Uint32Array(5);crypto.getRandomValues(a);ent
 $('fOut').onsubmit=e=>{e.preventDefault();const c=codeOf($('fIn').value);if(c.length<5){note='A room code has 5 letters or digits.';show();$('fIn').focus();return}enter(c,false)};
 $('fIn').oninput=e=>{const v=e.target.value;if(/#room-/i.test(v)||v.length<=5)e.target.value=codeOf(v)};
 $('fGo').onclick=start;$('fLeave').onclick=()=>{leave();A.size()};
-$('fCopy').onclick=async()=>{const b=$('fCopy');try{await navigator.clipboard.writeText(link());b.textContent='Link copied'}catch{b.textContent='Copy the link below'}setTimeout(()=>b.textContent='Copy invite link',2500)};
+$('fCopy').onclick=async()=>{const b=$('fCopy'),l=link();b.dataset.said=1;try{await navigator.clipboard.writeText(l||code);b.textContent=l?'Link copied':'Code copied'}catch{b.textContent=l?'Copy the link below':'Copy the code above'}setTimeout(()=>{delete b.dataset.said;show()},2500)};
 
 function sheets(){$('sheet').hidden=open;$('fsheet').hidden=!open;$('mQuick').setAttribute('aria-pressed',!open);$('mCareer').setAttribute('aria-pressed',false);$('mFriends').setAttribute('aria-pressed',open);
   $('again').hidden=open;$('restart').hidden=open;$('resMenu').className=open?'hotb':'';$('resMenu').textContent=open?'Back to the room':'Back to setup';$('toMenu').textContent=open?'Leave the race':'Back to setup';$('pNote').hidden=!open;$('pNote').textContent=open?'The race goes on while this is open.':noteText;$('pauseT').textContent=open?'Menu':'Paused'}
